@@ -129,9 +129,10 @@ function sendQuestionEmail_(m, issue) {
   send_(m.email, "Dhallers International No. " + issue.number + ": this month's question", html, text);
 }
 
-function sendReminderEmail_(m, issue, repliedCount) {
+// stage ("72", "48", "24") picks the wording; without it, the time left decides.
+function sendReminderEmail_(m, issue, repliedCount, stage) {
   var link = siteUrl_() + "answer.html?t=" + encodeURIComponent(m.token);
-  var hours = (issue.delivery.getTime() - Date.now()) / 3600000;
+  var hours = stage ? Number(stage) : (issue.delivery.getTime() - Date.now()) / 3600000;
   var subject, line;
   if (hours > 60) {
     subject = "Still time to write in";
@@ -172,4 +173,33 @@ function sendAdminLinkEmail_(link) {
     button_(link, "Open admin"),
     "Your new admin link");
   send_(prop_("ADMIN_EMAIL"), "Dhallers International: new admin link", html, "New admin link (only for you): " + link);
+}
+
+function sendSuggestEmail_(m, issue) {
+  var link = siteUrl_() + "suggest.html?t=" + encodeURIComponent(m.token);
+  var html = shell_("Letters to the editor",
+    p_("Hi " + esc_(firstName_(m.name)) + ",") +
+    p_("The " + esc_(issue.title) + " letter is out. Thank you to everyone who wrote in.") +
+    p_("What would you love to ask the group next month? Up to two questions from all of us make it into each letter.") +
+    button_(link, "Suggest a question"),
+    "What would you love to ask everyone?");
+  var text = "Hi " + firstName_(m.name) + ",\n\nThe " + issue.title + " letter is out. What would you love to ask the group next month?\n\nSuggest a question: " + link;
+  send_(m.email, "Ask the group a question for next month", html, text);
+}
+
+function sendWaitingEmail_(issue) {
+  var adminLink = siteUrl_() + "admin.html?t=" + encodeURIComponent(prop_("ADMIN_TOKEN"));
+  var html = shell_("Editor's desk",
+    p_("It's delivery time for the " + esc_(issue.title) + " letter, but it hasn't been approved, so it's waiting for you.") +
+    p_("Open admin and press <strong>Send newsletter now</strong>, or tick <strong>Approve and send</strong> and it goes out within 15 minutes.") +
+    button_(adminLink, "Open admin"),
+    "The letter is waiting for your approval");
+  send_(prop_("ADMIN_EMAIL"), "Waiting for you: the " + issue.title + " letter", html,
+    "The " + issue.title + " letter is waiting for your approval.\n\nAdmin: " + adminLink);
+}
+
+function sendAlertEmail_(message) {
+  var adminLink = siteUrl_() + "admin.html?t=" + encodeURIComponent(prop_("ADMIN_TOKEN"));
+  var html = shell_("Editor's desk", p_(esc_(message)) + button_(adminLink, "Open admin"), "Something needs a look");
+  send_(prop_("ADMIN_EMAIL"), "Dhallers International: something needs a look", html, message + "\n\nAdmin: " + adminLink);
 }

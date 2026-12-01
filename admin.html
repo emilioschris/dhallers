@@ -70,7 +70,7 @@
       <hr style="border:0;border-top:1px solid var(--rule);margin:20px 0">
       <label class="check"><input type="checkbox" id="approved"> <span><strong>Approve and send</strong> on delivery day at 6pm New York time.</span></label>
       <label class="check"><input type="checkbox" id="auto-send"> <span><strong>Auto-send</strong> at 6pm even if I haven't approved.</span></label>
-      <p class="muted small">Scheduled sending starts working in Stage 3. Until then, use the button below.</p>
+      <p class="muted small" id="sched-help"></p>
       <div class="row"><button class="btn big" id="btn-send" type="button">Send newsletter now</button></div>
     </div>
     <div id="preview-wrap" hidden>
@@ -85,6 +85,22 @@
     <!-- Settings -->
     <h2>Settings</h2>
     <div class="card stack">
+      <label class="check"><input type="checkbox" id="automation"> <span><strong>Automation.</strong> Opens each issue on the 1st, sends reminders at 72, 48 and 24 hours before delivery, emails you a preview the day before, sends on delivery day (if approved or auto-send), and asks everyone for questions the day after.</span></label>
+      <div class="field" style="margin:0">
+        <label for="test-kind">Send me a test of an email</label>
+        <div class="row">
+          <select id="test-kind" style="flex:1;min-width:200px">
+            <option value="question">This month's question</option>
+            <option value="reminder72">Reminder, 72 hours before</option>
+            <option value="reminder48">Reminder, 48 hours before</option>
+            <option value="reminder24">Reminder, 24 hours before</option>
+            <option value="preview">Preview (to you, the day before)</option>
+            <option value="waiting">"Waiting for your approval"</option>
+            <option value="suggest">Ask the group a question</option>
+          </select>
+          <button class="btn secondary" id="btn-test-email" type="button">Send to me</button>
+        </div>
+      </div>
       <label class="check"><input type="checkbox" id="test-mode"> <span><strong>Test mode.</strong> Question emails, reminders and the newsletter go only to you, and sending the newsletter doesn't close the issue.</span></label>
       <p class="muted small" id="quota"></p>
       <details>
@@ -147,6 +163,10 @@
       ? "Test mode is on. Issue emails go only to you. Turn it off in Settings when you're ready to go live."
       : "Live. Issue emails go to every active member.";
     $("test-mode").checked = s.testMode;
+    $("automation").checked = s.automation;
+    $("sched-help").textContent = s.automation
+      ? "Automation is on. If neither box is ticked, the letter waits on delivery day and you get an email asking you to send it."
+      : "Automation is off, so nothing goes out on its own. Turn it on in Settings, or use the button below.";
     $("quota").textContent = "Emails you can still send today: " + s.quota + ".";
 
     $("issue-kicker").textContent = "No. " + is.number + " · " + is.status;
@@ -314,6 +334,21 @@
     var cb = this;
     if (!cb.checked && !confirm("Go live? From now on, issue emails go to every active member.")) { cb.checked = true; return; }
     call("adminSetTestMode", { on: cb.checked }).then(function () { load(); }).catch(function () { cb.checked = !cb.checked; });
+  });
+
+  $("automation").addEventListener("change", function () {
+    var cb = this;
+    call("adminSetAutomation", { on: cb.checked }).then(function (r) {
+      toast(r.automation ? "Automation on. It checks every 15 minutes." : "Automation off.");
+      load();
+    }).catch(function () { cb.checked = !cb.checked; });
+  });
+
+  $("btn-test-email").addEventListener("click", function () {
+    var sel = $("test-kind");
+    call("adminTestEmail", { kind: sel.value }, this).then(function () {
+      toast("Sent to you: " + sel.options[sel.selectedIndex].text + ".");
+    }).catch(function () {});
   });
 
   $("btn-reset-admin").addEventListener("click", function () {

@@ -56,7 +56,8 @@ A private monthly group newsletter for a group of college friends who met at Ski
 - At 18:00 delivery day: send ONLY if owner pressed "Approve and send", or auto-send is ticked. Default: owner approves.
 - 1 day after delivery: everyone gets "Ask the group a question for next month" with their suggest link.
 - Members who answer nothing don't appear in that issue.
-- Implementation: one time-driven trigger every 15 minutes runs `tick()`, which does whatever is due and records it in Log so nothing sends twice.
+- Implementation (`apps-script/triggers.js`): one time-driven trigger every 15 minutes runs `tick()`, which does whatever is due and records it in Log so nothing sends twice. Reminders fire within a 12-hour window after each mark and never within 12 hours of the issue opening. If not approved at delivery time, the admin gets one "waiting for you" email. Errors email the admin once per step per day. In test mode an approved/auto-send delivery sends one test copy to the admin only.
+- Admin Settings: Automation switch (creates/deletes the `tick` trigger), "Send me a test of an email" picker for every automatic email, Test mode switch.
 
 ## Newsletter email
 

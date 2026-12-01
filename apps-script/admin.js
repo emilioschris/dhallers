@@ -16,6 +16,7 @@ function actionAdminState_(b) {
   return {
     ok: true,
     testMode: isTestMode_(),
+    automation: automationOn_(),
     quota: MailApp.getRemainingDailyQuota(),
     issue: {
       id: issue.id, number: issue.number, title: issue.title, status: issue.status,
@@ -113,7 +114,7 @@ function sendReminders_(issue, stage) {
   issueRecipients_(activeMembers_()).forEach(function (m) {
     if (replied[m.id]) return;
     if (stage && wasSent_("reminder" + stage, issue.id, m.id)) return;
-    sendReminderEmail_(m, issue, count);
+    sendReminderEmail_(m, issue, count, stage);
     if (stage) markSent_("reminder" + stage, issue.id, m.id);
     n++;
   });

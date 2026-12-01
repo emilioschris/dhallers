@@ -25,7 +25,9 @@ var ACTIONS = {
   adminSetTestMode: actionAdminSetTestMode_,
   adminRemoveMember: actionAdminRemoveMember_,
   adminResetLink: actionAdminResetLink_,
-  adminResetAdmin: actionAdminResetAdmin_
+  adminResetAdmin: actionAdminResetAdmin_,
+  adminSetAutomation: actionAdminSetAutomation_,
+  adminTestEmail: actionAdminTestEmail_
 };
 
 function doPost(e) {
