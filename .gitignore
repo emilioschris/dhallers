@@ -1,0 +1,7 @@
+# Local only: script and deployment IDs
+.clasp.json
+.clasprc.json
+.deployment-id
+.DS_Store
+node_modules/
+*.local.*

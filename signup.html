@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join Dhallers International</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <p class="title"><a href="./">Dhallers International</a></p>
+  </header>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Membership</span></div>
+
+  <section data-view="form">
+    <p class="kicker">Pull up a chair</p>
+    <h1>Join the newsletter</h1>
+    <p>Once a month you'll get one question by email. Answer if you like. On the last Sunday, everyone's answers arrive together.</p>
+
+    <form id="signup" class="card" novalidate>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" maxlength="60" required>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="home">Home <span class="hint">Where you're from</span></label>
+        <select id="home" name="home" required>
+          <option value="">Choose one</option>
+          <option>USA</option><option>Romania</option><option>Hawaii</option><option>Cyprus</option>
+          <option>Zimbabwe</option><option>Denmark</option><option>China</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="city">City you live in now <span class="hint">Optional</span></label>
+        <input id="city" name="city" type="text" autocomplete="address-level2" maxlength="60">
+      </div>
+      <button class="btn" type="submit">Sign me up</button>
+    </form>
+  </section>
+
+  <section data-view="pending" hidden>
+    <h1>Thanks, you're on the list.</h1>
+    <p>Your signup is waiting for a quick approval. Once it goes through, you'll get a welcome email with your personal link.</p>
+  </section>
+
+  <section data-view="active" hidden>
+    <h1>You're already in.</h1>
+    <p>We've just emailed your personal link again. Check your inbox (and the spam folder, just in case).</p>
+  </section>
+
+  <section data-view="badlink" hidden>
+    <h1>This link isn't quite right.</h1>
+    <p>Ask in the group chat for the current signup link.</p>
+  </section>
+
+  <footer class="footer">Dhallers International. Est. Saratoga Springs.</footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var D = window.Dhallers;
+  var code = D.param("k");
+  if (!code) { D.show("badlink"); return; }
+
+  var form = document.getElementById("signup");
+  var err = document.getElementById("form-error");
+
+  function fail(msg, field) {
+    err.textContent = msg;
+    err.hidden = false;
+    if (field) document.getElementById(field).focus();
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    err.hidden = true;
+    var data = {
+      k: code,
+      name: form.name.value.trim(),
+      email: form.email.value.trim(),
+      home: form.home.value,
+      city: form.city.value.trim()
+    };
+    if (!data.name) return fail("Please add your name.", "name");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return fail("Please check your email address.", "email");
+    if (!data.home) return fail("Please pick a home.", "home");
+
+    var btn = form.querySelector("button");
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+    D.api("signup", data).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = "Sign me up";
+      if (!res.ok) return fail(res.error);
+      D.show(res.status === "active" ? "active" : "pending");
+    });
+  });
+})();
+</script>
+</body>
+</html>

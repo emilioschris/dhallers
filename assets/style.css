@@ -1,0 +1,175 @@
+:root {
+  --paper: #F4EFE6;
+  --paper-2: #FFFDF8;
+  --ink: #1E1E1A;
+  --muted: #5C5A52;
+  --rule: #D9D1C3;
+  --green: #1F4D3A;
+  --green-dark: #163A2B;
+  --gold: #D4A72C;
+  --error: #9B2C1F;
+  --serif: "Newsreader", "Libre Caslon Text", Georgia, "Times New Roman", serif;
+  --sans: "DM Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+/* ---------- Masthead ---------- */
+.masthead {
+  text-align: center;
+  border-top: 4px double var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 16px 0 12px;
+  margin-bottom: 8px;
+}
+.masthead a { color: inherit; text-decoration: none; }
+.masthead .title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(30px, 8vw, 48px);
+  line-height: 1.05;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+.dateline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 0;
+  margin-bottom: 32px;
+}
+.dateline .est { color: var(--green); font-variant: small-caps; }
+
+.table-art {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 8px auto 28px;
+  opacity: 0.85;
+}
+
+/* ---------- Type ---------- */
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
+h1 { font-size: clamp(26px, 6vw, 34px); margin: 0 0 12px; }
+h2 { font-size: 24px; margin: 32px 0 8px; }
+p { margin: 0 0 16px; }
+.lede { font-family: var(--serif); font-size: 21px; line-height: 1.5; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+a { color: var(--green); text-underline-offset: 2px; }
+a:hover { color: var(--green-dark); }
+.kicker {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin: 0 0 6px;
+}
+.rule-gold { width: 48px; height: 3px; background: var(--gold); border: 0; margin: 24px 0; }
+
+/* ---------- Home labels ---------- */
+.homes { list-style: none; padding: 0; margin: 16px 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.home-chip {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--green);
+  color: var(--green);
+  border-radius: 999px;
+  padding: 2px 10px;
+  background: var(--paper-2);
+}
+
+/* ---------- Forms ---------- */
+.card {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 24px 20px;
+}
+.field { margin-bottom: 20px; }
+label { display: block; font-weight: 500; margin-bottom: 6px; }
+.hint { display: block; font-size: 14px; color: var(--muted); font-weight: 400; }
+input[type="text"], input[type="email"], select, textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #A9A08F;
+  border-radius: 4px;
+  padding: 12px;
+  min-height: 48px;
+}
+textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible, [tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+.btn {
+  display: inline-block;
+  font: inherit;
+  font-weight: 500;
+  background: var(--green);
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  padding: 13px 24px;
+  min-height: 48px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background: var(--green-dark); color: #fff; }
+.btn[disabled] { opacity: 0.6; cursor: wait; }
+
+.error {
+  color: var(--error);
+  font-weight: 500;
+  margin: 0 0 16px;
+}
+.notice {
+  border-left: 3px solid var(--gold);
+  padding: 4px 0 4px 14px;
+  margin: 0 0 16px;
+}
+
+.footer {
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+[hidden] { display: none !important; }

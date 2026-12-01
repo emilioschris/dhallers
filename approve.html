@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approve signup</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <p class="title">Dhallers International</p>
+  </header>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Admin</span></div>
+
+  <section data-view="working">
+    <h1>Approving...</h1>
+    <p class="muted">One moment.</p>
+  </section>
+
+  <section data-view="done" hidden>
+    <h1 id="done-title">Approved.</h1>
+    <p id="done-text"></p>
+  </section>
+
+  <section data-view="error" hidden>
+    <h1>That didn't work.</h1>
+    <p id="error-text" class="error"></p>
+  </section>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var D = window.Dhallers;
+  var t = D.param("t"), m = D.param("m");
+  D.hideQuery();
+  if (!t || !m) {
+    document.getElementById("error-text").textContent = "This approve link is incomplete.";
+    return D.show("error");
+  }
+  D.api("approve", { t: t, m: m }).then(function (res) {
+    if (!res.ok) {
+      document.getElementById("error-text").textContent = res.error;
+      return D.show("error");
+    }
+    document.getElementById("done-title").textContent = res.already ? res.name + " was already approved." : res.name + " is in.";
+    document.getElementById("done-text").textContent = res.already
+      ? "Nothing else to do."
+      : "They've been sent a welcome email with their personal link.";
+    D.show("done");
+  });
+})();
+</script>
+</body>
+</html>

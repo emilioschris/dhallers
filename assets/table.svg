@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 110" fill="none" stroke="#1E1E1A" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Long dining-hall table with chairs and hanging lamps. Original line art. -->
+  <g opacity="0.55">
+    <path d="M160 0v22M320 0v22M480 0v22"/>
+    <path d="M148 34c0-7 5-12 12-12s12 5 12 12zM308 34c0-7 5-12 12-12s12 5 12 12zM468 34c0-7 5-12 12-12s12 5 12 12z"/>
+  </g>
+  <g opacity="0.7">
+    <path d="M70 60v-16h22v16M130 60v-16h22v16M190 60v-16h22v16M250 60v-16h22v16M310 60v-16h22v16M370 60v-16h22v16M430 60v-16h22v16M490 60v-16h22v16M550 60v-16h22v16"/>
+  </g>
+  <path d="M40 66h560" stroke-width="2"/>
+  <path d="M44 70h552"/>
+  <path d="M60 70l-6 36M580 70l6 36M200 70v30M440 70v30"/>
+  <g opacity="0.6">
+    <ellipse cx="111" cy="62" rx="9" ry="2"/><ellipse cx="231" cy="62" rx="9" ry="2"/>
+    <ellipse cx="351" cy="62" rx="9" ry="2"/><ellipse cx="471" cy="62" rx="9" ry="2"/>
+    <path d="M170 63v-9M290 63v-9M410 63v-9M530 63v-9"/>
+  </g>
+  <path d="M20 106h600" opacity="0.35"/>
+</svg>

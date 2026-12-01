@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dhallers International</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <p class="title">Dhallers International</p>
+  </header>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Members</span></div>
+
+  <section data-view="loading">
+    <p class="muted">Finding your seat...</p>
+  </section>
+
+  <!-- Stage 1: confirms the magic link works. Stage 2 adds the monthly questions here. -->
+  <section data-view="welcome" hidden>
+    <p class="kicker">Your page</p>
+    <h1 id="hello">Welcome.</h1>
+    <p id="home-line"></p>
+    <p>This month's question will appear here as soon as the issue opens. We'll email you when it does.</p>
+    <p class="muted small">Bookmark this page. It's your personal link, so please don't share it.</p>
+  </section>
+
+  <section data-view="error" hidden>
+    <h1>We couldn't find your seat.</h1>
+    <p id="error-text"></p>
+    <p>If you've lost your link, sign up again with the same email and we'll resend it.</p>
+  </section>
+
+  <footer class="footer">Dhallers International. Est. Saratoga Springs.</footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var D = window.Dhallers;
+  var t = D.param("t");
+  if (!t) {
+    document.getElementById("error-text").textContent = "This link is missing its key.";
+    return D.show("error");
+  }
+  D.api("me", { t: t }).then(function (res) {
+    if (!res.ok) {
+      document.getElementById("error-text").textContent = res.error;
+      return D.show("error");
+    }
+    var me = res.me;
+    document.getElementById("hello").textContent = "Welcome, " + String(me.name).split(" ")[0] + ".";
+    var line = document.getElementById("home-line");
+    var chip = document.createElement("span");
+    chip.className = "home-chip";
+    chip.textContent = me.home;
+    line.appendChild(chip);
+    if (me.city) line.appendChild(document.createTextNode("  Living in " + me.city + "."));
+    D.show("welcome");
+  });
+})();
+</script>
+</body>
+</html>
