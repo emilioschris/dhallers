@@ -17,7 +17,7 @@ A private monthly group newsletter for a group of college friends who met at Ski
 ## Architecture
 
 - **Frontend:** plain HTML/CSS/JS on GitHub Pages. `assets/config.js` holds the public web app URL. `assets/app.js` has `Dhallers.api(action, data)`, which POSTs JSON as `text/plain` (avoids the CORS preflight Apps Script can't answer).
-- **Backend:** Google Apps Script web app in `apps-script/`, run as the owner (`executeAs: USER_DEPLOYING`, access `ANYONE_ANONYMOUS`). Data in a private Google Sheet the script creates in `setup()`. Email via `GmailApp` from the owner's Gmail (consumer quota about 100 recipients/day). Time zone `America/New_York`.
+- **Backend:** Google Apps Script web app in `apps-script/`, run as the owner (`executeAs: USER_DEPLOYING`, access `ANYONE_ANONYMOUS`). Data in a private Google Sheet the script creates in `setup()`. Email via `MailApp` (send-only scope `script.send_mail`, chosen over `GmailApp` so the script can never read or delete mail) from the owner's Gmail (consumer quota about 100 recipients/day). Keep scopes minimal: spreadsheets, script.send_mail, script.scriptapp, userinfo.email. Time zone `America/New_York`.
 - **Auth:** no passwords. Members use a magic link `answer.html?t=TOKEN` (token in Members tab). Admin uses `admin.html?t=ADMIN_TOKEN`. Signup needs `signup.html?k=INVITE_CODE`. All checked server side.
 - **Deploy:** `.clasp.json` (git-ignored, holds the script ID, `rootDir: apps-script`). `clasp push` then `clasp update-deployment <DEPLOYMENT_ID>` to keep the same web app URL (the deployment ID is in `.deployment-id`, also git-ignored). Never `clasp deploy` a fresh deployment unless the URL in `config.js` is updated too.
 
@@ -27,7 +27,7 @@ A private monthly group newsletter for a group of college friends who met at Ski
 - Issues: id, number, month, title, status (draft/open/delivered), open_date, delivery_datetime, main_question, member_questions, auto_send, approved_at, delivered_at
 - Answers: issue_id, member_id, question_key, text, updated_at
 - Suggestions: issue_id, member_id, question, used, created_at
-- Photos (TODO, unused): issue_id, member_id, drive_file_id, caption, uploaded_at. Plan: uploads saved to a private Drive folder owned by the owner; `drive.file` scope is already requested.
+- Photos (TODO, unused): issue_id, member_id, drive_file_id, caption, uploaded_at. Plan: uploads saved to a private Drive folder owned by the owner; add the `drive.file` scope only when photos are built (owner re-authorizes once).
 - Log: at, event, detail. Also used to make scheduled sends idempotent.
 
 ## Pages

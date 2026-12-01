@@ -15,7 +15,8 @@ function esc_(s) {
 }
 
 function send_(to, subject, html, text) {
-  GmailApp.sendEmail(to, subject, text, { htmlBody: html, name: "Dhallers International" });
+  // MailApp can only send (it cannot read or delete mail), which keeps permissions small.
+  MailApp.sendEmail(to, subject, text, { htmlBody: html, name: "Dhallers International" });
   log_("email", subject);
 }
 
