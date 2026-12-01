@@ -5,9 +5,27 @@
 var SITE_URL_DEFAULT = "https://emilioschris.github.io/dhallers/";
 
 var ACTIONS = {
+  // Public (invite code)
   signup: actionSignup_,
+  // Members (personal token)
+  me: actionMe_,
+  page: actionPage_,
+  save: actionSave_,
+  suggestions: actionSuggestions_,
+  suggest: actionSuggest_,
+  // Admin (admin token)
   approve: actionApprove_,
-  me: actionMe_
+  adminState: actionAdminState_,
+  adminUpdateIssue: actionAdminUpdateIssue_,
+  adminOpen: actionAdminOpen_,
+  adminRemind: actionAdminRemind_,
+  adminPreview: actionAdminPreview_,
+  adminPreviewEmail: actionAdminPreviewEmail_,
+  adminSend: actionAdminSend_,
+  adminSetTestMode: actionAdminSetTestMode_,
+  adminRemoveMember: actionAdminRemoveMember_,
+  adminResetLink: actionAdminResetLink_,
+  adminResetAdmin: actionAdminResetAdmin_
 };
 
 function doPost(e) {
@@ -22,10 +40,12 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
+    ensureSchema_();
     return json_(fn(body));
   } catch (err) {
+    if (err && err.adminDenied) return json_({ ok: false, denied: true, error: "Not authorised." });
     console.error(err);
-    log_("error", body.action + ": " + err.message);
+    log_("error", body.action + ": " + (err && err.message));
     return json_({ ok: false, error: "Something went wrong. Please try again." });
   } finally {
     lock.releaseLock();
@@ -66,14 +86,8 @@ function setup() {
     props.setProperty("SHEET_ID", ss.getId());
   }
   var ss2 = ss_();
-  Object.keys(TABS).forEach(function (name) {
-    var sh = ss2.getSheetByName(name) || ss2.insertSheet(name);
-    if (sh.getLastRow() === 0) {
-      sh.appendRow(TABS[name]);
-      sh.setFrozenRows(1);
-      sh.getRange(1, 1, 1, TABS[name].length).setFontWeight("bold");
-    }
-  });
+  props.deleteProperty("SCHEMA_VERSION");
+  ensureSchema_();
   var blank = ss2.getSheetByName("Sheet1");
   if (blank && ss2.getSheets().length > 1) ss2.deleteSheet(blank);
 
@@ -139,15 +153,4 @@ function actionApprove_(b) {
   sendWelcomeEmail_(m);
   log_("approve", m.id);
   return { ok: true, name: m.name };
-}
-
-function memberByToken_(t) {
-  if (!t || typeof t !== "string" || t.length < 20) return null;
-  return readTable_("Members").filter(function (x) { return x.token === t && x.status === "active"; })[0] || null;
-}
-
-function actionMe_(b) {
-  var m = memberByToken_(b.t);
-  if (!m) return { ok: false, error: "This link is not valid or has expired." };
-  return { ok: true, me: { name: m.name, home: m.home, city: m.city } };
 }

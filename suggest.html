@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suggest a question</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <p class="title">Dhallers International</p>
+  </header>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Letters to the editor</span></div>
+
+  <section data-view="loading">
+    <p class="muted">One moment...</p>
+  </section>
+
+  <section data-view="form" hidden>
+    <p class="kicker">Next month</p>
+    <h1 id="hello">Ask the group a question.</h1>
+    <p>What would you love to hear from everyone? Up to two questions from the group join each month's letter.</p>
+    <form id="suggest" class="card" novalidate>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div class="field">
+        <label for="question">Your question</label>
+        <textarea id="question" maxlength="300" rows="3" style="min-height:96px"></textarea>
+      </div>
+      <button class="btn" type="submit">Send my question</button>
+    </form>
+    <div id="thanks" class="notice" role="status" hidden></div>
+    <div id="mine-wrap" hidden>
+      <h2>Your questions waiting</h2>
+      <ul id="mine"></ul>
+    </div>
+    <p><a id="back" href="#">Back to my page</a></p>
+  </section>
+
+  <section data-view="error" hidden>
+    <h1>We couldn't find your seat.</h1>
+    <p id="error-text"></p>
+  </section>
+
+  <footer class="footer">Dhallers International. Est. Saratoga Springs.</footer>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var D = window.Dhallers;
+  var $ = function (id) { return document.getElementById(id); };
+  var t = D.param("t");
+  if (!t) { $("error-text").textContent = "This link is missing its key."; return D.show("error"); }
+  $("back").href = "answer.html?t=" + encodeURIComponent(t);
+
+  function renderMine(list) {
+    $("mine").textContent = "";
+    (list || []).forEach(function (q) {
+      var li = document.createElement("li");
+      li.textContent = q;
+      $("mine").appendChild(li);
+    });
+    $("mine-wrap").hidden = !(list && list.length);
+  }
+
+  D.api("suggestions", { t: t }).then(function (res) {
+    if (!res.ok) { $("error-text").textContent = res.error; return D.show("error"); }
+    $("hello").textContent = res.me.first + ", ask the group a question.";
+    renderMine(res.mine);
+    D.show("form");
+  });
+
+  $("suggest").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("form-error"), q = $("question").value.trim();
+    err.hidden = true;
+    if (q.length < 5) { err.textContent = "Please write a question first."; err.hidden = false; return $("question").focus(); }
+    var btn = e.target.querySelector("button");
+    btn.disabled = true; btn.textContent = "Sending...";
+    D.api("suggest", { t: t, question: q }).then(function (res) {
+      btn.disabled = false; btn.textContent = "Send my question";
+      if (!res.ok) { err.textContent = res.error; err.hidden = false; return; }
+      $("question").value = "";
+      $("thanks").textContent = "Thank you. Your question is in the pool for an upcoming letter.";
+      $("thanks").hidden = false;
+      renderMine(res.mine);
+    });
+  });
+})();
+</script>
+</body>
+</html>

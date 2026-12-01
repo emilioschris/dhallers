@@ -16,19 +16,31 @@
   <header class="masthead">
     <p class="title">Dhallers International</p>
   </header>
-  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Members</span></div>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span id="dateline-right">Members</span></div>
 
   <section data-view="loading">
     <p class="muted">Finding your seat...</p>
   </section>
 
-  <!-- Stage 1: confirms the magic link works. Stage 2 adds the monthly questions here. -->
-  <section data-view="welcome" hidden>
+  <section data-view="waiting" hidden>
     <p class="kicker">Your page</p>
-    <h1 id="hello">Welcome.</h1>
-    <p id="home-line"></p>
-    <p>This month's question will appear here as soon as the issue opens. We'll email you when it does.</p>
+    <h1 id="wait-hello">Welcome.</h1>
+    <p id="wait-home"></p>
+    <p id="wait-text">This month's question will appear here as soon as the issue opens. We'll email you when it does.</p>
+    <p><a id="wait-suggest" href="#">Suggest a question for the group</a></p>
     <p class="muted small">Bookmark this page. It's your personal link, so please don't share it.</p>
+  </section>
+
+  <section data-view="issue" hidden>
+    <p class="kicker" id="issue-kicker"></p>
+    <h1 id="hello">Hi.</h1>
+    <p class="issue-meta" id="issue-meta"></p>
+    <p class="repliers" id="repliers" aria-live="polite"></p>
+    <p id="closed-note" class="notice" hidden>This issue is closed. Your answers are shown below as they were sent.</p>
+    <form id="answers" novalidate></form>
+    <p><a id="suggest-link" href="#">Suggest a question for next month</a></p>
+    <p class="muted small">Bookmark this page. It's your personal link, so please don't share it.</p>
+    <div class="savebar" id="savebar" role="status" aria-live="polite">Your answers save automatically.</div>
   </section>
 
   <section data-view="error" hidden>
@@ -45,24 +57,138 @@
 (function () {
   var D = window.Dhallers;
   var t = D.param("t");
-  if (!t) {
-    document.getElementById("error-text").textContent = "This link is missing its key.";
-    return D.show("error");
+  var $ = function (id) { return document.getElementById(id); };
+  if (!t) { $("error-text").textContent = "This link is missing its key."; return D.show("error"); }
+
+  var suggestHref = "suggest.html?t=" + encodeURIComponent(t);
+  $("wait-suggest").href = suggestHref;
+  $("suggest-link").href = suggestHref;
+
+  var issueId = null, pending = {}, timer = null, inflight = false, retryTimer = null;
+  var draftKey = function (k) { return "dh:" + issueId + ":" + k; };
+  function saveDraft(k, v) { try { localStorage.setItem(draftKey(k), v); } catch (e) {} }
+  function readDraft(k) { try { return localStorage.getItem(draftKey(k)); } catch (e) { return null; } }
+  function clearDraft(k) { try { localStorage.removeItem(draftKey(k)); } catch (e) {} }
+
+  function setBar(text, isErr) {
+    $("savebar").textContent = text;
+    $("savebar").style.color = isErr ? "var(--error)" : "";
   }
-  D.api("me", { t: t }).then(function (res) {
-    if (!res.ok) {
-      document.getElementById("error-text").textContent = res.error;
-      return D.show("error");
-    }
-    var me = res.me;
-    document.getElementById("hello").textContent = "Welcome, " + String(me.name).split(" ")[0] + ".";
-    var line = document.getElementById("home-line");
+
+  function renderRepliers(names) {
+    $("repliers").textContent = names && names.length
+      ? "Already written in: " + names.join(", ") + "."
+      : "Nobody has written in yet. You could be first.";
+  }
+
+  function homeLine(el, me) {
+    el.textContent = "";
     var chip = document.createElement("span");
     chip.className = "home-chip";
     chip.textContent = me.home;
-    line.appendChild(chip);
-    if (me.city) line.appendChild(document.createTextNode("  Living in " + me.city + "."));
-    D.show("welcome");
+    el.appendChild(chip);
+    if (me.city) el.appendChild(document.createTextNode("  Living in " + me.city + "."));
+  }
+
+  function flush() {
+    clearTimeout(timer);
+    if (inflight || !Object.keys(pending).length) return;
+    var batch = pending; pending = {};
+    inflight = true;
+    setBar("Saving...");
+    D.api("save", { t: t, issue_id: issueId, answers: batch }).then(function (res) {
+      inflight = false;
+      if (res.ok) {
+        Object.keys(batch).forEach(function (k) { if (!(k in pending)) clearDraft(k); });
+        setBar("Saved at " + res.saved_at + ". You can keep editing until the letter goes out.");
+        renderRepliers(res.repliers);
+        if (Object.keys(pending).length) flush();
+      } else if (res.closed) {
+        setBar(res.error, true);
+        lockForm();
+      } else {
+        Object.keys(batch).forEach(function (k) { if (!(k in pending)) pending[k] = batch[k]; });
+        setBar("Not saved yet. Your writing is kept on this device and we'll try again shortly.", true);
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(flush, 8000);
+      }
+    });
+  }
+
+  // If the page is closed with unsaved writing, send it in the background.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "hidden" || !Object.keys(pending).length || !navigator.sendBeacon) return;
+    var cfg = window.DHALLERS_CONFIG || {};
+    var body = JSON.stringify({ action: "save", t: t, issue_id: issueId, answers: pending });
+    if (navigator.sendBeacon(cfg.API_URL, new Blob([body], { type: "text/plain;charset=utf-8" }))) pending = {};
+  });
+
+  function lockForm() {
+    $("closed-note").hidden = false;
+    document.querySelectorAll("#answers textarea, #answers input").forEach(function (el) { el.readOnly = true; });
+  }
+
+  D.api("page", { t: t }).then(function (res) {
+    if (!res.ok) { $("error-text").textContent = res.error; return D.show("error"); }
+    var me = res.me;
+    if (!res.issue) {
+      $("wait-hello").textContent = "Welcome, " + me.first + ".";
+      homeLine($("wait-home"), me);
+      if (res.lastTitle) $("wait-text").textContent = "The " + res.lastTitle + " letter has gone out. Next month's question arrives on the 1st, and we'll email you when it does.";
+      return D.show("waiting");
+    }
+    var issue = res.issue;
+    issueId = issue.id;
+    $("dateline-right").textContent = "No. " + issue.number;
+    $("issue-kicker").textContent = "No. " + issue.number + ", " + issue.title;
+    $("hello").textContent = "Hi " + me.first + ".";
+    $("issue-meta").textContent = "Every question is optional. Answer as much or as little as you like, and edit any time before " + issue.delivery_label + ", when everyone's answers go out together.";
+    renderRepliers(res.repliers);
+
+    var form = $("answers");
+    issue.questions.forEach(function (q) {
+      var wrap = document.createElement("div");
+      wrap.className = "q" + (q.kind === "main" ? " q-main" : "");
+      var label = document.createElement("label");
+      label.className = "q-label";
+      label.htmlFor = "q-" + q.key;
+      if (q.kind === "member" && q.by) {
+        var by = document.createElement("span");
+        by.className = "q-by";
+        by.textContent = "Asked by " + q.by;
+        label.appendChild(by);
+      }
+      label.appendChild(document.createTextNode(q.text));
+      var field;
+      if (q.kind === "line") {
+        field = document.createElement("input");
+        field.type = "text";
+        field.maxLength = 120;
+        field.placeholder = "City, country, or somewhere in between";
+      } else {
+        field = document.createElement("textarea");
+        field.rows = q.kind === "main" ? 8 : 5;
+      }
+      field.id = "q-" + q.key;
+      var server = res.answers[q.key] || "";
+      var draft = readDraft(q.key);
+      field.value = draft !== null ? draft : server;
+      if (draft !== null && draft !== server) pending[q.key] = draft;
+      field.addEventListener("input", function () {
+        pending[q.key] = field.value;
+        saveDraft(q.key, field.value);
+        setBar("Writing...");
+        clearTimeout(timer);
+        timer = setTimeout(flush, 1500);
+      });
+      field.addEventListener("blur", flush);
+      wrap.appendChild(label);
+      wrap.appendChild(field);
+      form.appendChild(wrap);
+    });
+    D.show("issue");
+    if (!issue.editable) lockForm();
+    else if (Object.keys(pending).length) flush();
   });
 })();
 </script>

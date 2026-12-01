@@ -33,7 +33,7 @@ function mastheadHtml_(kicker) {
     '</td></tr>';
 }
 
-function shell_(kicker, innerHtml, preheader) {
+function shell_(kicker, innerHtml, preheader, footerHtml) {
   return '<!doctype html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">' +
@@ -47,7 +47,7 @@ function shell_(kicker, innerHtml, preheader) {
         innerHtml +
       '</td></tr>' +
       '<tr><td style="padding:0 24px 24px 24px;font-family:' + SANS + ';font-size:12px;line-height:1.5;color:' + C.muted + ';text-align:center;border-top:1px solid ' + C.rule + ';">' +
-        '<div style="padding-top:16px;">A private newsletter for old friends.</div>' +
+        (footerHtml || '<div style="padding-top:16px;">A private newsletter for old friends.</div>') +
       '</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
@@ -107,4 +107,69 @@ function sendWelcomeEmail_(m) {
     "and on the last Sunday of the month everyone's answers arrive together in one email.\n\n" +
     "Your personal link (keep it to yourself): " + link;
   send_(m.email, "Welcome to Dhallers International", html, text);
+}
+
+// ---------- Issue emails ----------
+
+function sendQuestionEmail_(m, issue) {
+  var link = siteUrl_() + "answer.html?t=" + encodeURIComponent(m.token);
+  var extra = issue.member_questions.length
+    ? p_("Plus " + (issue.member_questions.length === 1 ? "a question" : issue.member_questions.length + " questions") + " from the group, and room for anything else going on.")
+    : p_("Plus room for anything else going on.");
+  var html = shell_("No. " + issue.number + " \u00b7 " + issue.title,
+    p_("Hi " + esc_(firstName_(m.name)) + ",") +
+    p_("This month's question:") +
+    '<div style="font-family:' + SERIF + ';font-size:24px;line-height:1.3;font-weight:600;color:' + C.ink + ';margin:0 0 20px 0;">' + esc_(issue.main_question) + "</div>" +
+    extra +
+    button_(link, "Write my answers") +
+    p_('<span style="color:' + C.muted + ';font-size:14px;">Every question is optional, and you can edit until ' + esc_(deliveryLabel_(issue)) + ", when everyone's answers go out together.</span>"),
+    issue.main_question);
+  var text = "Hi " + firstName_(m.name) + ",\n\nThis month's question:\n" + issue.main_question +
+    "\n\nWrite your answers: " + link + "\n\nEverything is optional. You can edit until " + deliveryLabel_(issue) + ".";
+  send_(m.email, "Dhallers International No. " + issue.number + ": this month's question", html, text);
+}
+
+function sendReminderEmail_(m, issue, repliedCount) {
+  var link = siteUrl_() + "answer.html?t=" + encodeURIComponent(m.token);
+  var hours = (issue.delivery.getTime() - Date.now()) / 3600000;
+  var subject, line;
+  if (hours > 60) {
+    subject = "Still time to write in";
+    line = "A gentle nudge: this month's letter goes out " + deliveryLabel_(issue) + ".";
+  } else if (hours > 36) {
+    subject = "Two days until the letter goes out";
+    line = "There are a couple of days left to add your answers before " + deliveryLabel_(issue) + ".";
+  } else {
+    subject = "Last call for this month's letter";
+    line = "The letter goes out " + deliveryLabel_(issue) + ". Even one line is lovely.";
+  }
+  var who = repliedCount === 1 ? "One of us has" : repliedCount > 1 ? repliedCount + " of us have" : "";
+  var html = shell_("No. " + issue.number + " \u00b7 " + issue.title,
+    p_("Hi " + esc_(firstName_(m.name)) + ",") +
+    p_(esc_(line) + (who ? " " + who + " already written in." : "")) +
+    '<div style="font-family:' + SERIF + ';font-size:20px;line-height:1.35;font-weight:600;color:' + C.ink + ';margin:0 0 8px 0;">' + esc_(issue.main_question) + "</div>" +
+    button_(link, "Write my answers"),
+    line);
+  var text = "Hi " + firstName_(m.name) + ",\n\n" + line + (who ? " " + who + " already written in." : "") +
+    "\n\n" + issue.main_question + "\n\nWrite your answers: " + link;
+  send_(m.email, subject, html, text);
+}
+
+function sendPreviewEmail_(issue) {
+  var nl = buildNewsletter_(issue);
+  var adminLink = siteUrl_() + "admin.html?t=" + encodeURIComponent(prop_("ADMIN_TOKEN"));
+  var out = nl.render(null, true);
+  var note = '<div style="font-family:' + SANS + ';font-size:14px;color:' + C.ink + ';margin:0 0 16px 0;">' +
+    nl.repliers.length + " " + (nl.repliers.length === 1 ? "person has" : "people have") + " written in. Delivery: " + esc_(deliveryLabel_(issue)) + ". " +
+    '<a href="' + esc_(adminLink) + '" style="color:' + C.green + ';font-weight:500;">Open admin to approve or edit</a></div>';
+  var html = out.html.replace("Preview. Only you can see this.</div>", "Preview. Only you can see this.</div>" + note);
+  send_(prop_("ADMIN_EMAIL"), "Preview: " + out.subject, html, "Preview\n\nAdmin: " + adminLink + "\n\n" + out.text);
+}
+
+function sendAdminLinkEmail_(link) {
+  var html = shell_("Admin",
+    p_("Your admin link was reset. The old one no longer works. Here's the new one (only for you, do not forward):") +
+    button_(link, "Open admin"),
+    "Your new admin link");
+  send_(prop_("ADMIN_EMAIL"), "Dhallers International: new admin link", html, "New admin link (only for you): " + link);
 }

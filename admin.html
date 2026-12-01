@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dhallers Admin</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main class="page wide">
+  <header class="masthead">
+    <p class="title">Dhallers International</p>
+  </header>
+  <div class="dateline"><span class="est">Est. Saratoga Springs</span><span>Editor's desk</span></div>
+
+  <section data-view="loading"><p class="muted">Loading...</p></section>
+
+  <section data-view="denied" hidden>
+    <h1>Not authorised.</h1>
+    <p>Open admin from the link in your "setup complete" or "new admin link" email.</p>
+  </section>
+
+  <section data-view="main" hidden>
+    <div id="mode-banner" class="banner"></div>
+
+    <p class="kicker" id="issue-kicker"></p>
+    <h1 id="issue-title"></h1>
+    <p class="issue-meta" id="issue-meta"></p>
+
+    <!-- Who replied -->
+    <h2>Who has written in</h2>
+    <p id="reply-count"></p>
+    <ul class="list" id="reply-list"></ul>
+
+    <!-- Questions -->
+    <h2>This month's questions</h2>
+    <div class="card stack">
+      <div class="field">
+        <label for="main-q">The big question</label>
+        <textarea id="main-q" rows="3" style="min-height:96px" maxlength="500"></textarea>
+      </div>
+      <div class="field">
+        <label for="bank">Or swap in one from the bank</label>
+        <select id="bank"><option value="">Choose a question...</option></select>
+      </div>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend style="font-weight:500;margin-bottom:8px">Questions from the group <span class="hint">Pick up to 2</span></legend>
+        <div id="sugg-list"></div>
+      </fieldset>
+      <div class="row"><button class="btn" id="save-q" type="button">Save questions</button></div>
+    </div>
+
+    <!-- Actions -->
+    <h2>Send</h2>
+    <div class="card stack">
+      <div class="row">
+        <button class="btn" id="btn-open" type="button"></button>
+        <button class="btn secondary" id="btn-remind" type="button">Send reminder now</button>
+      </div>
+      <p class="muted small" id="open-help"></p>
+      <div class="row">
+        <button class="btn secondary" id="btn-preview" type="button">Preview newsletter</button>
+        <button class="btn secondary" id="btn-preview-email" type="button">Email me a preview</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--rule);margin:20px 0">
+      <label class="check"><input type="checkbox" id="approved"> <span><strong>Approve and send</strong> on delivery day at 6pm New York time.</span></label>
+      <label class="check"><input type="checkbox" id="auto-send"> <span><strong>Auto-send</strong> at 6pm even if I haven't approved.</span></label>
+      <p class="muted small">Scheduled sending starts working in Stage 3. Until then, use the button below.</p>
+      <div class="row"><button class="btn big" id="btn-send" type="button">Send newsletter now</button></div>
+    </div>
+    <div id="preview-wrap" hidden>
+      <h2>Preview</h2>
+      <iframe class="preview-frame" id="preview" title="Newsletter preview" sandbox="allow-same-origin"></iframe>
+    </div>
+
+    <!-- Members -->
+    <h2>Members</h2>
+    <ul class="list" id="member-list"></ul>
+
+    <!-- Settings -->
+    <h2>Settings</h2>
+    <div class="card stack">
+      <label class="check"><input type="checkbox" id="test-mode"> <span><strong>Test mode.</strong> Question emails, reminders and the newsletter go only to you, and sending the newsletter doesn't close the issue.</span></label>
+      <p class="muted small" id="quota"></p>
+      <details>
+        <summary>Reset my admin link</summary>
+        <p class="small">Makes a new admin link and emails it to you. The old link stops working immediately. Use this if your link might have leaked.</p>
+        <button class="btn danger sm" id="btn-reset-admin" type="button">Reset admin link</button>
+      </details>
+    </div>
+  </section>
+
+  <footer class="footer">Dhallers International. Est. Saratoga Springs.</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var D = window.Dhallers;
+  var $ = function (id) { return document.getElementById(id); };
+  var t = D.param("t");
+  try { if (t) sessionStorage.setItem("dh-admin", t); else t = sessionStorage.getItem("dh-admin") || ""; } catch (e) {}
+  D.hideQuery();
+  if (!t) return D.show("denied");
+
+  var state = null, toastTimer = null;
+
+  function toast(msg) {
+    $("toast").textContent = msg;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $("toast").hidden = true; }, 6000);
+  }
+
+  function call(action, data, btn) {
+    if (btn) btn.disabled = true;
+    return D.api(action, Object.assign({ t: t }, data || {})).then(function (res) {
+      if (btn) btn.disabled = false;
+      if (res.denied) { D.show("denied"); throw res; }
+      if (!res.ok) { toast(res.error || "Something went wrong."); throw res; }
+      return res;
+    });
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function load() {
+    return call("adminState").then(function (s) { state = s; render(); D.show("main"); }).catch(function () {});
+  }
+
+  function render() {
+    var s = state, is = s.issue;
+    var banner = $("mode-banner");
+    banner.className = "banner" + (s.testMode ? "" : " live");
+    banner.textContent = s.testMode
+      ? "Test mode is on. Issue emails go only to you. Turn it off in Settings when you're ready to go live."
+      : "Live. Issue emails go to every active member.";
+    $("test-mode").checked = s.testMode;
+    $("quota").textContent = "Emails you can still send today: " + s.quota + ".";
+
+    $("issue-kicker").textContent = "No. " + is.number + " · " + is.status;
+    $("issue-title").textContent = is.title;
+    $("issue-meta").textContent = "Delivery: " + is.delivery_label + ".";
+
+    // Who replied
+    var active = s.members.filter(function (m) { return m.status === "active"; });
+    var replied = active.filter(function (m) { return m.replied; });
+    $("reply-count").textContent = replied.length + " of " + active.length + " active members have written in.";
+    var rl = $("reply-list"); rl.textContent = "";
+    active.forEach(function (m) {
+      var li = el("li");
+      li.appendChild(el("span", "who", m.name));
+      var tags = el("span", "row");
+      if (is.status === "open") tags.appendChild(el("span", "tag" + (m.got_question ? " yes" : ""), m.got_question ? "Emailed" : "Not emailed"));
+      tags.appendChild(el("span", "tag" + (m.replied ? " yes" : ""), m.replied ? "Written in" : "Not yet"));
+      li.appendChild(tags);
+      rl.appendChild(li);
+    });
+
+    // Questions
+    var locked = is.status === "delivered";
+    $("main-q").value = is.main_question;
+    var bank = $("bank");
+    bank.length = 1;
+    s.bank.forEach(function (q, i) { var o = el("option", null, (i + 1) + ". " + q); o.value = q; bank.appendChild(o); });
+    var sl = $("sugg-list"); sl.textContent = "";
+    if (!s.suggestions.length) sl.appendChild(el("p", "muted small", "No suggestions yet. Members can suggest from their page."));
+    s.suggestions.forEach(function (sg) {
+      var lab = el("label", "check");
+      var cb = el("input"); cb.type = "checkbox"; cb.value = sg.key; cb.checked = sg.used;
+      cb.addEventListener("change", function () {
+        var n = sl.querySelectorAll("input:checked").length;
+        if (n > 2) { cb.checked = false; toast("You can pick up to 2."); }
+      });
+      var span = el("span", null, sg.question + " ");
+      span.appendChild(el("span", "muted small", "(" + sg.by + ")"));
+      lab.appendChild(cb); lab.appendChild(span);
+      sl.appendChild(lab);
+    });
+    if (is.status === "open" && is.answer_count) {
+      $("save-q").title = "Answers already written stay attached to each question.";
+    }
+    $("save-q").disabled = locked;
+
+    // Send buttons
+    $("btn-open").textContent = is.status === "open" ? "Email the question to anyone who hasn't had it" : "Open issue and email the question";
+    $("open-help").textContent = is.status === "open"
+      ? "The issue is open. New members who join now can answer from their page."
+      : "Opening makes the questions visible on everyone's page and emails them their link.";
+    $("btn-open").disabled = locked;
+    $("btn-remind").disabled = is.status !== "open";
+    $("btn-send").disabled = is.status !== "open";
+    $("approved").checked = is.approved;
+    $("auto-send").checked = is.auto_send;
+    $("btn-send").textContent = s.testMode ? "Send test newsletter to me" : "Send newsletter now";
+
+    // Members
+    var ml = $("member-list"); ml.textContent = "";
+    var order = { pending: 0, active: 1 };
+    s.members.slice().sort(function (a, b) { return order[a.status] - order[b.status]; }).forEach(function (m) {
+      var li = el("li");
+      var who = el("span", "who");
+      who.appendChild(el("strong", null, m.name));
+      who.appendChild(document.createTextNode(" " + m.home + (m.city ? ", " + m.city : "")));
+      who.appendChild(el("br"));
+      who.appendChild(el("span", "muted small", m.email));
+      li.appendChild(who);
+      var acts = el("span", "row");
+      if (m.status === "pending") {
+        acts.appendChild(el("span", "tag pending", "Pending"));
+        var ap = el("button", "btn sm", "Approve"); ap.type = "button";
+        ap.addEventListener("click", function () {
+          call("approve", { m: m.id }, ap).then(function (r) { toast(r.name + " is in. Welcome email sent."); load(); }).catch(function () {});
+        });
+        acts.appendChild(ap);
+      } else {
+        var rs = el("button", "btn secondary sm", "Reset link"); rs.type = "button";
+        rs.addEventListener("click", function () {
+          if (!confirm("Give " + m.name + " a new personal link? Their old link stops working and they get a welcome email with the new one.")) return;
+          call("adminResetLink", { m: m.id }, rs).then(function () { toast("New link sent to " + m.name + "."); }).catch(function () {});
+        });
+        acts.appendChild(rs);
+      }
+      var rm = el("button", "btn danger sm", "Remove"); rm.type = "button";
+      rm.addEventListener("click", function () {
+        if (!confirm("Remove " + m.name + "? Their link stops working and they won't get any more emails.")) return;
+        call("adminRemoveMember", { m: m.id }, rm).then(function () { toast(m.name + " removed."); load(); }).catch(function () {});
+      });
+      acts.appendChild(rm);
+      li.appendChild(acts);
+      ml.appendChild(li);
+    });
+    if (!s.members.length) ml.appendChild(el("li", "muted", "No members yet."));
+  }
+
+  $("bank").addEventListener("change", function () { if (this.value) $("main-q").value = this.value; });
+
+  $("save-q").addEventListener("click", function () {
+    var keys = Array.prototype.map.call($("sugg-list").querySelectorAll("input:checked"), function (c) { return c.value; });
+    call("adminUpdateIssue", { issue_id: state.issue.id, main_question: $("main-q").value, suggestion_keys: keys }, this)
+      .then(function () { toast("Questions saved."); load(); }).catch(function () {});
+  });
+
+  $("btn-open").addEventListener("click", function () {
+    var who = state.testMode ? "you only (test mode)" : "every active member who hasn't had it yet";
+    if (!confirm("Email this month's question to " + who + "?")) return;
+    call("adminOpen", { issue_id: state.issue.id }, this).then(function (r) {
+      toast("Issue open. Question emailed to " + r.sent + (r.sent === 1 ? " person" : " people") + (r.testMode ? " (test mode: only you)." : "."));
+      load();
+    }).catch(function () {});
+  });
+
+  $("btn-remind").addEventListener("click", function () {
+    if (!confirm("Send a short reminder to everyone who hasn't written in yet" + (state.testMode ? " (test mode: only you, if you haven't written in)" : "") + "?")) return;
+    call("adminRemind", { issue_id: state.issue.id }, this).then(function (r) {
+      toast("Reminder sent to " + r.sent + (r.sent === 1 ? " person." : " people."));
+    }).catch(function () {});
+  });
+
+  $("btn-preview").addEventListener("click", function () {
+    call("adminPreview", { issue_id: state.issue.id }, this).then(function (r) {
+      var f = $("preview");
+      $("preview-wrap").hidden = false;
+      f.onload = function () {
+        try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 20) + "px"; } catch (e) {}
+      };
+      f.srcdoc = r.html;
+      if (!r.repliers) toast("Nobody has written in yet, so the preview is empty.");
+      $("preview-wrap").scrollIntoView({ behavior: "smooth" });
+    }).catch(function () {});
+  });
+
+  $("btn-preview-email").addEventListener("click", function () {
+    call("adminPreviewEmail", { issue_id: state.issue.id }, this).then(function () { toast("Preview emailed to you."); }).catch(function () {});
+  });
+
+  $("approved").addEventListener("change", function () {
+    var cb = this;
+    call("adminUpdateIssue", { issue_id: state.issue.id, approved: cb.checked })
+      .then(function () { toast(cb.checked ? "Approved for delivery day." : "Approval removed."); })
+      .catch(function () { cb.checked = !cb.checked; });
+  });
+
+  $("auto-send").addEventListener("change", function () {
+    var cb = this;
+    call("adminUpdateIssue", { issue_id: state.issue.id, auto_send: cb.checked })
+      .then(function () { toast(cb.checked ? "Auto-send on." : "Auto-send off."); })
+      .catch(function () { cb.checked = !cb.checked; });
+  });
+
+  $("btn-send").addEventListener("click", function () {
+    var msg = state.testMode
+      ? "Send a test copy of the newsletter to you only? The issue stays open."
+      : "Send the newsletter to every active member now? This can't be undone.";
+    if (!confirm(msg)) return;
+    call("adminSend", { issue_id: state.issue.id }, this).then(function (r) {
+      toast(r.testMode ? "Test newsletter sent to you." : "Sent to " + r.sent + " people. Issue delivered.");
+      load();
+    }).catch(function () {});
+  });
+
+  $("test-mode").addEventListener("change", function () {
+    var cb = this;
+    if (!cb.checked && !confirm("Go live? From now on, issue emails go to every active member.")) { cb.checked = true; return; }
+    call("adminSetTestMode", { on: cb.checked }).then(function () { load(); }).catch(function () { cb.checked = !cb.checked; });
+  });
+
+  $("btn-reset-admin").addEventListener("click", function () {
+    if (!confirm("Reset your admin link? The old one stops working right away. The new one will be emailed to you.")) return;
+    call("adminResetAdmin", {}, this).then(function (r) {
+      t = r.t;
+      try { sessionStorage.setItem("dh-admin", t); } catch (e) {}
+      toast("Done. Your new admin link is in your email.");
+    }).catch(function () {});
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

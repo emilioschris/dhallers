@@ -21,6 +21,15 @@ A private monthly group newsletter for a group of college friends who met at Ski
 - **Auth:** no passwords. Members use a magic link `answer.html?t=TOKEN` (token in Members tab). Admin uses `admin.html?t=ADMIN_TOKEN`. Signup needs `signup.html?k=INVITE_CODE`. All checked server side.
 - **Deploy:** `.clasp.json` (git-ignored, holds the script ID, `rootDir: apps-script`). `clasp push` then `clasp update-deployment <DEPLOYMENT_ID>` to keep the same web app URL (the deployment ID is in `.deployment-id`, also git-ignored). Never `clasp deploy` a fresh deployment unless the URL in `config.js` is updated too.
 
+## How it works (Stage 2)
+
+- **Test mode** (Script Property `TEST_MODE`, on unless set to "off"; toggle in admin Settings): question emails, reminders and the newsletter go only to the member whose email is `ADMIN_EMAIL`, and sending the newsletter does not mark the issue delivered. Signup, approval and welcome emails are not affected.
+- **Current issue:** the open issue, else the draft for the working month (created automatically on first admin load; after a month's delivery the working month is the next one). Issue id `i_YYYY-MM`. Number = previous + 1. Main question = `QUESTION_BANK[(number-1) % 12]`.
+- **Question keys:** `main`, `s<suggestion row>` for member questions (stable even if swapped), `anything_else`, `where`. Member questions are stored as JSON in Issues.member_questions.
+- **Sent records:** Log rows with event `sent` and detail `kind:issue_id:member_id` (kinds: question, reminder72/48/24, newsletter) so bulk sends never double up and can resume.
+- **Strings** are written to the Sheet with a leading apostrophe so answers are never parsed as formulas, numbers or dates. Columns added to `TABS` are appended automatically (`ensureSchema_`, bump `SCHEMA_VERSION`).
+- **Admin page** keeps the admin token in sessionStorage and strips it from the address bar.
+
 ## Sheet tabs
 
 - Members: id, name, email, home, city, token, status (pending/active/removed), is_admin, joined, created_at
